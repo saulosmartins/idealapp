@@ -1,0 +1,958 @@
+import { useState } from 'react';
+import { FileText, Home, Users, PlusCircle, BookOpen, Edit3, CheckSquare, Bell, Settings, BarChart2, ShoppingBag, AlertCircle, CreditCard, Shield, Menu, X, Search, ArrowRight, LogOut, Scale, FileSignature, MessageSquare, RefreshCw, DollarSign, Lock, Cpu, Clock, CheckCircle, XCircle, AlertTriangle, Download, Eye, Trash2 } from 'lucide-react';
+
+const COLORS = {
+  green: '#00A859', greenDark: '#008A4A', greenLight: '#E6F7EF',
+  yellow: '#FFC220', blue: '#0066B3', blueLight: '#E8F2FB',
+  gray50: '#F8F9FA', gray100: '#F1F3F5', gray200: '#E9ECEF',
+  gray300: '#DEE2E6', gray500: '#ADB5BD', gray700: '#495057',
+  gray900: '#212529', white: '#FFFFFF', red: '#DC3545',
+  orange: '#FD7E14', purple: '#6F42C1',
+};
+
+// SVG handshake logo
+function HandshakeLogo({ size = 30, color = '#FFFFFF' }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+      {/* Left hand */}
+      <path d="M4 22 C4 22 6 18 10 17 L15 16 L18 19 L14 20 L16 24 L20 22 L22 26 L17 28 L18 31 L13 32 C13 32 8 30 6 26 Z" fill={color} opacity="0.95"/>
+      {/* Right hand */}
+      <path d="M36 22 C36 22 34 18 30 17 L25 16 L22 19 L26 20 L24 24 L20 22 L18 26 L23 28 L22 31 L27 32 C27 32 32 30 34 26 Z" fill={color} opacity="0.95"/>
+      {/* Handshake join in center */}
+      <path d="M17 19 L20 17 L23 19 L22 22 L20 23 L18 22 Z" fill={color}/>
+      {/* Cuffs/sleeves */}
+      <path d="M2 24 Q4 28 8 29 L10 26 Q6 25 5 22 Z" fill={color} opacity="0.7"/>
+      <path d="M38 24 Q36 28 32 29 L30 26 Q34 25 35 22 Z" fill={color} opacity="0.7"/>
+    </svg>
+  );
+}
+
+const navItems = [
+  { id: 'dashboard', label: 'Dashboard', icon: Home },
+  { id: 'contratos', label: 'Contratos', icon: FileText },
+  { id: 'criar', label: 'Criar Contrato', icon: PlusCircle },
+  { id: 'modelos', label: 'Biblioteca', icon: BookOpen },
+  { id: 'negociacao', label: 'Negociação', icon: MessageSquare },
+  { id: 'assinatura', label: 'Assinatura', icon: FileSignature },
+  { id: 'alertas', label: 'Alertas', icon: Bell },
+  { id: 'ia', label: 'IA Jurídica', icon: Cpu },
+  { id: 'marketplace', label: 'Marketplace', icon: ShoppingBag },
+  { id: 'conflitos', label: 'Conflitos', icon: AlertCircle },
+  { id: 'pagamentos', label: 'Planos', icon: CreditCard },
+  { id: 'usuarios', label: 'Usuários', icon: Users },
+  { id: 'configuracoes', label: 'Configurações', icon: Settings },
+];
+
+const contracts = [
+  { id: 1, nome: 'Contrato de Locação Residencial', partes: 'João Silva & Maria Santos', tipo: 'Locação', status: 'Ativo', valor: 'R$ 2.400/mês', vencimento: '15/12/2025', criado: '15/12/2024', assinaturas: 2, total: 2 },
+  { id: 2, nome: 'Prestação de Serviços de TI', partes: 'Tech Solutions Ltda & StartupXYZ', tipo: 'Serviços', status: 'Em Assinatura', valor: 'R$ 18.000/mês', vencimento: '30/06/2025', criado: '10/01/2025', assinaturas: 1, total: 3 },
+  { id: 3, nome: 'Contrato de Compra e Venda', partes: 'Loja Alfa & Carlos Mendes', tipo: 'Compra/Venda', status: 'Em Revisão', valor: 'R$ 85.000', vencimento: '20/03/2025', criado: '05/01/2025', assinaturas: 0, total: 2 },
+  { id: 4, nome: 'Acordo de Confidencialidade', partes: 'Empresa Beta & Fornecedor Gama', tipo: 'NDA', status: 'Encerrado', valor: '-', vencimento: '01/01/2025', criado: '01/01/2024', assinaturas: 2, total: 2 },
+  { id: 5, nome: 'Contrato de Sociedade', partes: 'Ana Oliveira & Pedro Costa', tipo: 'Sociedade', status: 'Ativo', valor: 'R$ 50.000', vencimento: '31/12/2026', criado: '02/02/2024', assinaturas: 2, total: 2 },
+  { id: 6, nome: 'Contrato de Trabalho CLT', partes: 'RH Corp & Lucas Ferreira', tipo: 'Trabalho', status: 'Ativo', valor: 'R$ 5.500/mês', vencimento: 'Indeterminado', criado: '01/03/2024', assinaturas: 2, total: 2 },
+];
+
+const alertsList = [
+  { id: 1, titulo: 'Contrato de Locação vence em 30 dias', contrato: 'Locação - João Silva', data: 'Hoje', urgencia: 'alta', icon: Clock },
+  { id: 2, titulo: 'Renovação pendente de aprovação', contrato: 'Serviços TI - Tech Solutions', data: 'Há 2 dias', urgencia: 'media', icon: RefreshCw },
+  { id: 3, titulo: 'Aguardando assinatura de 2 partes', contrato: 'Compra e Venda - Loja Alfa', data: 'Há 3 dias', urgencia: 'media', icon: FileSignature },
+  { id: 4, titulo: 'Pagamento em atraso detectado', contrato: 'Prestação - Consultora MK', data: 'Há 5 dias', urgencia: 'alta', icon: AlertTriangle },
+  { id: 5, titulo: 'Solicitação de rescisão recebida', contrato: 'NDA - Empresa Delta', data: 'Há 1 semana', urgencia: 'baixa', icon: XCircle },
+];
+
+const modelos = [
+  { id: 1, nome: 'Locação Residencial', categoria: 'Locação', usos: 1240, rating: 4.9, tempo: '5 min', icon: '🏠' },
+  { id: 2, nome: 'Prestação de Serviços', categoria: 'Serviços', usos: 3810, rating: 4.8, tempo: '7 min', icon: '🛠️' },
+  { id: 3, nome: 'Compra e Venda', categoria: 'Compra/Venda', usos: 2190, rating: 4.7, tempo: '6 min', icon: '🤝' },
+  { id: 4, nome: 'NDA / Confidencialidade', categoria: 'NDA', usos: 5430, rating: 4.9, tempo: '3 min', icon: '🔒' },
+  { id: 5, nome: 'Contrato de Trabalho', categoria: 'Trabalho', usos: 890, rating: 4.6, tempo: '10 min', icon: '💼' },
+  { id: 6, nome: 'Acordo de Sociedade', categoria: 'Sociedade', usos: 620, rating: 4.8, tempo: '15 min', icon: '🏢' },
+  { id: 7, nome: 'Empréstimo Particular', categoria: 'Financeiro', usos: 1100, rating: 4.5, tempo: '8 min', icon: '💰' },
+  { id: 8, nome: 'Contrato de Freelancer', categoria: 'Serviços', usos: 4200, rating: 4.9, tempo: '5 min', icon: '💻' },
+];
+
+const planos = [
+  { id: 'gratis', nome: 'Gratuito', preco: 'R$ 0', periodo: '/mês', cor: COLORS.gray500, features: ['3 contratos/mês', '2 assinaturas por contrato', 'Modelos básicos', 'Armazenamento 100 MB', 'Suporte por e-mail'], cta: 'Começar Grátis', destaque: false },
+  { id: 'pro', nome: 'Profissional', preco: 'R$ 79', periodo: '/mês', cor: COLORS.green, features: ['30 contratos/mês', '5 assinaturas por contrato', 'Todos os modelos', 'IA Jurídica básica', 'Armazenamento 10 GB', 'Alertas inteligentes', 'Suporte prioritário'], cta: 'Assinar Agora', destaque: true },
+  { id: 'emp', nome: 'Empresarial', preco: 'R$ 299', periodo: '/mês', cor: COLORS.blue, features: ['Contratos ilimitados', 'Assinaturas ilimitadas', 'IA Jurídica avançada', 'Multi-usuários (até 20)', 'Armazenamento 100 GB', 'API de integração', 'Marketplace Jurídico', 'Gestor de conta'], cta: 'Contratar', destaque: false },
+  { id: 'jur', nome: 'Jurídico', preco: 'R$ 799', periodo: '/mês', cor: COLORS.purple, features: ['Tudo do Empresarial', 'Usuários ilimitados', 'IA Jurídica premium', 'Central de Conflitos', 'Arbitragem digital', 'White-label', 'SLA garantido 99.9%', 'Suporte 24/7'], cta: 'Falar com Consultor', destaque: false },
+];
+
+// Negotiation mock data
+const negociacaoVersions = [
+  { versao: 'v1.0', autor: 'Tech Solutions Ltda', data: '10/01/2025 09:00', status: 'Enviado', alteracoes: 0 },
+  { versao: 'v1.1', autor: 'StartupXYZ', data: '11/01/2025 14:22', status: 'Revisado', alteracoes: 3 },
+  { versao: 'v1.2', autor: 'Tech Solutions Ltda', data: '12/01/2025 10:05', status: 'Revisado', alteracoes: 2 },
+  { versao: 'v1.3 (atual)', autor: 'StartupXYZ', data: '13/01/2025 16:30', status: 'Aguardando', alteracoes: 1 },
+];
+
+const negociacaoComentarios = [
+  { id: 1, autor: 'Carlos Andrade (StartupXYZ)', avatar: 'C', data: '11/01 14:25', texto: 'Cláusula 3.2 precisa ser revisada — o prazo de 60 dias para pagamento é inviável para o nosso fluxo de caixa. Propomos 30 dias.', clausula: 'Cláusula 3.2', status: 'aberto' },
+  { id: 2, autor: 'Ana Paula (Tech Solutions)', avatar: 'A', data: '12/01 10:10', texto: 'Aceito reduzir para 45 dias, mas mantemos a multa de 2% ao mês. Podemos fechar com isso?', clausula: 'Cláusula 3.2', status: 'respondido' },
+  { id: 3, autor: 'Carlos Andrade (StartupXYZ)', avatar: 'C', data: '13/01 16:32', texto: 'A cláusula de rescisão (5.1) precisa incluir aviso prévio de 30 dias para ambas as partes, não apenas para o contratado.', clausula: 'Cláusula 5.1', status: 'aberto' },
+];
+
+// Marketplace mock data
+const advogados = [
+  { id: 1, nome: 'Dr. Ricardo Mendes', especialidade: 'Direito Contratual', oab: 'OAB/SP 123.456', rating: 4.9, avaliacoes: 142, valor: 'R$ 350/h', disponivel: true, avatar: 'R', tags: ['Contratos', 'Societário', 'NDA'] },
+  { id: 2, nome: 'Dra. Fernanda Costa', especialidade: 'Direito Trabalhista', oab: 'OAB/RJ 98.765', rating: 4.8, avaliacoes: 98, valor: 'R$ 280/h', disponivel: true, avatar: 'F', tags: ['CLT', 'Trabalhista', 'RH'] },
+  { id: 3, nome: 'Dr. Paulo Salave', especialidade: 'Direito Imobiliário', oab: 'OAB/MG 54.321', rating: 4.7, avaliacoes: 76, valor: 'R$ 400/h', disponivel: false, avatar: 'P', tags: ['Imóveis', 'Locação', 'Incorporação'] },
+  { id: 4, nome: 'Dra. Camila Rocha', especialidade: 'Propriedade Intelectual', oab: 'OAB/SP 201.300', rating: 5.0, avaliacoes: 55, valor: 'R$ 450/h', disponivel: true, avatar: 'C', tags: ['Patentes', 'Marcas', 'Software'] },
+  { id: 5, nome: 'Dr. Marcos Lima', especialidade: 'Direito Empresarial', oab: 'OAB/PR 67.890', rating: 4.6, avaliacoes: 120, valor: 'R$ 320/h', disponivel: true, avatar: 'M', tags: ['M&A', 'Fusões', 'Societário'] },
+  { id: 6, nome: 'Dra. Juliana Neves', especialidade: 'Mediação e Arbitragem', oab: 'OAB/SP 178.900', rating: 4.9, avaliacoes: 88, valor: 'R$ 500/h', disponivel: false, avatar: 'J', tags: ['Mediação', 'Arbitragem', 'Conflitos'] },
+];
+
+// Conflitos mock data
+const conflitos = [
+  { id: 1, contrato: 'Prestação de Serviços TI', partes: 'Tech Solutions vs StartupXYZ', tipo: 'Inadimplência', fase: 'Negociação', valor: 'R$ 54.000', abertura: '05/01/2025', prazo: '05/02/2025', progresso: 30 },
+  { id: 2, contrato: 'Locação Comercial Centro', partes: 'Imob Alpha vs Restaurante Boa Mesa', tipo: 'Rescisão', fase: 'Mediação', valor: 'R$ 120.000', abertura: '20/12/2024', prazo: '20/01/2025', progresso: 60 },
+  { id: 3, contrato: 'Compra e Venda Galpão', partes: 'Construtora Beta vs Logística Omega', tipo: 'Vício do bem', fase: 'Arbitragem', valor: 'R$ 890.000', abertura: '10/11/2024', prazo: '10/02/2025', progresso: 85 },
+];
+
+function IDeal() {
+  const [activePage, setActivePage] = useState('dashboard');
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [criarStep, setCriarStep] = useState(1);
+  const [filtroStatus, setFiltroStatus] = useState('Todos');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [iaQuery, setIaQuery] = useState('');
+  const [iaResponse, setIaResponse] = useState('');
+  const [iaLoading, setIaLoading] = useState(false);
+  const [contratoForm, setContratoForm] = useState({ tipo: '', objeto: '', prazo: '', valor: '', garantia: '', penalidade: '', parteA: '', parteB: '' });
+  const [notifCount, setNotifCount] = useState(3);
+  const [negCommentText, setNegCommentText] = useState('');
+  const [negComments, setNegComments] = useState(negociacaoComentarios);
+  const [marketFilter, setMarketFilter] = useState('Todos');
+  const [conflitoTab, setConflitoTab] = useState('lista');
+
+  const filteredContracts = contracts.filter(c => {
+    const matchStatus = filtroStatus === 'Todos' || c.status === filtroStatus;
+    const matchSearch = c.nome.toLowerCase().includes(searchTerm.toLowerCase()) || c.partes.toLowerCase().includes(searchTerm.toLowerCase());
+    return matchStatus && matchSearch;
+  });
+
+  function handleIaSubmit() {
+    if (!iaQuery.trim()) return;
+    setIaLoading(true);
+    setIaResponse('');
+    setTimeout(() => {
+      setIaResponse(`Análise Jurídica — iDeal IA\n\nCom base na sua consulta sobre "${iaQuery}", identifiquei os seguintes pontos relevantes:\n\n✅ Cláusula de vigência: Prazo determinado com renovação automática — recomendo incluir notificação prévia de 30 dias para não renovação.\n\n⚠️ Risco identificado: Ausência de cláusula de rescisão antecipada. Sugiro adicionar multa de 10% sobre o valor restante.\n\n📋 Recomendação: Para contratos desta natureza, é fundamental incluir foro de eleição, preferencialmente na comarca do contratante.\n\n💡 Simplificação: Em linguagem simples, este contrato estabelece que as partes concordam com os termos descritos por tempo determinado, podendo ser encerrado mediante aviso prévio.`);
+      setIaLoading(false);
+    }, 1800);
+  }
+
+  function renderStatusBadge(status) {
+    const map = {
+      'Ativo': { bg: COLORS.greenLight, color: COLORS.green, Icon: CheckCircle },
+      'Em Assinatura': { bg: '#FFF3CD', color: '#856404', Icon: Clock },
+      'Em Revisão': { bg: COLORS.blueLight, color: COLORS.blue, Icon: Edit3 },
+      'Encerrado': { bg: COLORS.gray100, color: COLORS.gray700, Icon: XCircle },
+    };
+    const s = map[status] || map['Ativo'];
+    const Icon = s.Icon;
+    return (
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '3px 10px', borderRadius: 20, background: s.bg, color: s.color, fontSize: 12, fontWeight: 600 }}>
+        <Icon size={11} />{status}
+      </span>
+    );
+  }
+
+  function renderDashboard() {
+    return (
+      <div>
+        <div style={{ marginBottom: 24 }}>
+          <h2 style={{ fontSize: 22, fontWeight: 700, color: COLORS.gray900, margin: 0 }}>Visão Geral</h2>
+          <p style={{ color: COLORS.gray700, fontSize: 14, marginTop: 4 }}>Bem-vindo ao iDeal — Gestão do Ciclo de Vida Contratual</p>
+        </div>
+        <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', marginBottom: 24 }}>
+          {[
+            { label: 'Total de Contratos', value: '248', sub: 'Todos os status', color: COLORS.blue, icon: FileText, trend: '12%' },
+            { label: 'Contratos Ativos', value: '182', sub: 'Em vigência', color: COLORS.green, icon: CheckCircle, trend: '8%' },
+            { label: 'Vencendo em 30d', value: '14', sub: 'Requerem atenção', color: COLORS.orange, icon: Clock, trend: null },
+            { label: 'Aguard. Assinatura', value: '27', sub: 'Pendentes', color: COLORS.yellow, icon: FileSignature, trend: null },
+            { label: 'Receita Contratada', value: 'R$ 1,2M', sub: 'Valor total ativo', color: COLORS.purple, icon: DollarSign, trend: '15%' },
+          ].map(k => {
+            const Icon = k.icon;
+            return (
+              <div key={k.label} style={{ background: COLORS.white, borderRadius: 12, padding: '20px 22px', border: `1px solid ${COLORS.gray200}`, flex: 1, minWidth: 150 }}>
+                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 12 }}>
+                  <div style={{ width: 38, height: 38, borderRadius: 10, background: k.color + '18', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <Icon size={18} color={k.color} />
+                  </div>
+                  {k.trend && <span style={{ fontSize: 12, color: COLORS.green, fontWeight: 600 }}>↑ {k.trend}</span>}
+                </div>
+                <div style={{ fontSize: 24, fontWeight: 700, color: COLORS.gray900 }}>{k.value}</div>
+                <div style={{ fontSize: 13, color: COLORS.gray700, marginTop: 2 }}>{k.label}</div>
+                {k.sub && <div style={{ fontSize: 11, color: COLORS.gray500, marginTop: 1 }}>{k.sub}</div>}
+              </div>
+            );
+          })}
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr', gap: 20 }}>
+          <div style={{ background: COLORS.white, borderRadius: 12, border: `1px solid ${COLORS.gray200}`, padding: 20 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+              <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>Contratos Recentes</h3>
+              <button onClick={() => setActivePage('contratos')} style={{ background: 'none', border: 'none', color: COLORS.green, fontSize: 13, fontWeight: 600, cursor: 'pointer', padding: 0 }}>Ver todos →</button>
+            </div>
+            {contracts.slice(0, 4).map(c => (
+              <div key={c.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 0', borderBottom: `1px solid ${COLORS.gray100}` }}>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: COLORS.gray900 }}>{c.nome}</div>
+                  <div style={{ fontSize: 12, color: COLORS.gray500, marginTop: 2 }}>{c.partes}</div>
+                </div>
+                {renderStatusBadge(c.status)}
+              </div>
+            ))}
+          </div>
+          <div style={{ background: COLORS.white, borderRadius: 12, border: `1px solid ${COLORS.gray200}`, padding: 20 }}>
+            <h3 style={{ margin: '0 0 16px 0', fontSize: 16, fontWeight: 700 }}>Alertas Urgentes</h3>
+            {alertsList.filter(a => a.urgencia === 'alta').map(a => {
+              const AlertIcon = a.icon;
+              return (
+                <div key={a.id} style={{ display: 'flex', gap: 10, padding: '10px 0', borderBottom: `1px solid ${COLORS.gray100}` }}>
+                  <div style={{ width: 32, height: 32, borderRadius: 8, background: '#FDECEA', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                    <AlertIcon size={15} color={COLORS.red} />
+                  </div>
+                  <div>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: COLORS.gray900 }}>{a.titulo}</div>
+                    <div style={{ fontSize: 12, color: COLORS.gray500 }}>{a.contrato} · {a.data}</div>
+                  </div>
+                </div>
+              );
+            })}
+            <button onClick={() => setActivePage('alertas')} style={{ marginTop: 12, width: '100%', padding: '8px 0', background: COLORS.greenLight, color: COLORS.green, border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>Ver todos os alertas</button>
+          </div>
+        </div>
+        <div style={{ marginTop: 20, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+          <div style={{ background: `linear-gradient(135deg, ${COLORS.green} 0%, ${COLORS.greenDark} 100%)`, borderRadius: 12, padding: '20px 24px', color: COLORS.white, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div>
+              <div style={{ fontSize: 16, fontWeight: 700, marginBottom: 4 }}>🤖 IA Jurídica disponível</div>
+              <div style={{ fontSize: 13, opacity: 0.9 }}>Analise cláusulas, detecte riscos e crie contratos com inteligência artificial</div>
+            </div>
+            <button onClick={() => setActivePage('ia')} style={{ padding: '10px 20px', background: COLORS.white, color: COLORS.green, border: 'none', borderRadius: 8, fontWeight: 700, fontSize: 14, cursor: 'pointer', whiteSpace: 'nowrap' }}>Usar IA →</button>
+          </div>
+          <div style={{ background: `linear-gradient(135deg, ${COLORS.blue} 0%, #004E99 100%)`, borderRadius: 12, padding: '20px 24px', color: COLORS.white, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div>
+              <div style={{ fontSize: 16, fontWeight: 700, marginBottom: 4 }}>🤝 Negociação Contratual</div>
+              <div style={{ fontSize: 13, opacity: 0.9 }}>Versioning, comentários por cláusula e histórico de alterações</div>
+            </div>
+            <button onClick={() => setActivePage('negociacao')} style={{ padding: '10px 20px', background: COLORS.white, color: COLORS.blue, border: 'none', borderRadius: 8, fontWeight: 700, fontSize: 14, cursor: 'pointer', whiteSpace: 'nowrap' }}>Negociar →</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  function renderContratos() {
+    const statusOpts = ['Todos', 'Ativo', 'Em Assinatura', 'Em Revisão', 'Encerrado'];
+    return (
+      <div>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
+          <h2 style={{ fontSize: 22, fontWeight: 700, margin: 0 }}>Gestão de Contratos</h2>
+          <button onClick={() => setActivePage('criar')} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '9px 18px', background: COLORS.green, color: COLORS.white, border: 'none', borderRadius: 8, fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>
+            <PlusCircle size={16} /> Novo Contrato
+          </button>
+        </div>
+        <div style={{ display: 'flex', gap: 12, marginBottom: 16, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: COLORS.white, border: `1px solid ${COLORS.gray300}`, borderRadius: 8, padding: '8px 12px', flex: 1, minWidth: 200 }}>
+            <Search size={15} color={COLORS.gray500} />
+            <input value={searchTerm} onChange={e => setSearchTerm(e.target.value)} placeholder="Buscar por nome ou partes..." style={{ border: 'none', outline: 'none', fontSize: 13, flex: 1, background: 'transparent' }} />
+          </div>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {statusOpts.map(s => (
+              <button key={s} onClick={() => setFiltroStatus(s)} style={{ padding: '7px 14px', borderRadius: 20, border: `1.5px solid ${filtroStatus === s ? COLORS.green : COLORS.gray300}`, background: filtroStatus === s ? COLORS.greenLight : COLORS.white, color: filtroStatus === s ? COLORS.green : COLORS.gray700, fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>{s}</button>
+            ))}
+          </div>
+        </div>
+        <div style={{ background: COLORS.white, borderRadius: 12, border: `1px solid ${COLORS.gray200}`, overflow: 'hidden' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <thead>
+              <tr style={{ background: COLORS.gray50, borderBottom: `2px solid ${COLORS.gray200}` }}>
+                {['Contrato', 'Tipo', 'Status', 'Valor', 'Vencimento', 'Assinaturas', 'Ações'].map(h => (
+                  <th key={h} style={{ padding: '12px 16px', textAlign: 'left', fontSize: 12, fontWeight: 700, color: COLORS.gray700, textTransform: 'uppercase', letterSpacing: '0.5px' }}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {filteredContracts.map((c, i) => (
+                <tr key={c.id} style={{ borderBottom: `1px solid ${COLORS.gray100}`, background: i % 2 === 0 ? COLORS.white : COLORS.gray50 }}>
+                  <td style={{ padding: '13px 16px' }}>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: COLORS.gray900 }}>{c.nome}</div>
+                    <div style={{ fontSize: 11, color: COLORS.gray500, marginTop: 2 }}>{c.partes}</div>
+                  </td>
+                  <td style={{ padding: '13px 16px' }}><span style={{ fontSize: 12, padding: '3px 8px', background: COLORS.blueLight, color: COLORS.blue, borderRadius: 6, fontWeight: 600 }}>{c.tipo}</span></td>
+                  <td style={{ padding: '13px 16px' }}>{renderStatusBadge(c.status)}</td>
+                  <td style={{ padding: '13px 16px', fontSize: 13, fontWeight: 600, color: COLORS.gray900 }}>{c.valor}</td>
+                  <td style={{ padding: '13px 16px', fontSize: 13, color: COLORS.gray700 }}>{c.vencimento}</td>
+                  <td style={{ padding: '13px 16px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <div style={{ width: 56, height: 5, background: COLORS.gray200, borderRadius: 3, overflow: 'hidden' }}>
+                        <div style={{ width: `${(c.assinaturas / c.total) * 100}%`, height: '100%', background: c.assinaturas === c.total ? COLORS.green : COLORS.yellow, borderRadius: 3 }} />
+                      </div>
+                      <span style={{ fontSize: 11, color: COLORS.gray700 }}>{c.assinaturas}/{c.total}</span>
+                    </div>
+                  </td>
+                  <td style={{ padding: '13px 16px' }}>
+                    <div style={{ display: 'flex', gap: 6 }}>
+                      <button style={{ padding: '5px 8px', border: `1px solid ${COLORS.gray300}`, borderRadius: 6, background: COLORS.white, cursor: 'pointer' }}><Eye size={13} color={COLORS.blue} /></button>
+                      <button style={{ padding: '5px 8px', border: `1px solid ${COLORS.gray300}`, borderRadius: 6, background: COLORS.white, cursor: 'pointer' }}><Download size={13} color={COLORS.gray700} /></button>
+                      <button style={{ padding: '5px 8px', border: `1px solid ${COLORS.gray300}`, borderRadius: 6, background: COLORS.white, cursor: 'pointer' }}><Trash2 size={13} color={COLORS.red} /></button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {filteredContracts.length === 0 && <div style={{ padding: 40, textAlign: 'center', color: COLORS.gray500, fontSize: 14 }}>Nenhum contrato encontrado.</div>}
+        </div>
+      </div>
+    );
+  }
+
+  function renderCriar() {
+    const steps = ['Tipo', 'Partes', 'Detalhes', 'Revisar IA', 'Finalizar'];
+    const tipos = ['Locação Residencial', 'Locação Comercial', 'Prestação de Serviços', 'Compra e Venda', 'NDA / Confidencialidade', 'Contrato de Trabalho', 'Acordo de Sociedade', 'Empréstimo Particular', 'Contrato de Freelancer'];
+    return (
+      <div>
+        <h2 style={{ fontSize: 22, fontWeight: 700, margin: '0 0 20px 0' }}>Criar Novo Contrato</h2>
+        <div style={{ display: 'flex', alignItems: 'center', marginBottom: 28, background: COLORS.white, borderRadius: 12, border: `1px solid ${COLORS.gray200}`, padding: '16px 24px' }}>
+          {steps.map((s, i) => (
+            <div key={s} style={{ display: 'flex', alignItems: 'center', flex: i < steps.length - 1 ? 1 : 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div style={{ width: 28, height: 28, borderRadius: '50%', background: i + 1 <= criarStep ? COLORS.green : COLORS.gray200, color: i + 1 <= criarStep ? COLORS.white : COLORS.gray500, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 700, flexShrink: 0 }}>{i + 1 < criarStep ? '✓' : i + 1}</div>
+                <span style={{ fontSize: 13, fontWeight: i + 1 === criarStep ? 700 : 400, color: i + 1 === criarStep ? COLORS.green : i + 1 < criarStep ? COLORS.gray900 : COLORS.gray500, whiteSpace: 'nowrap' }}>{s}</span>
+              </div>
+              {i < steps.length - 1 && <div style={{ flex: 1, height: 2, background: i + 1 < criarStep ? COLORS.green : COLORS.gray200, margin: '0 12px' }} />}
+            </div>
+          ))}
+        </div>
+        <div style={{ background: COLORS.white, borderRadius: 12, border: `1px solid ${COLORS.gray200}`, padding: 28 }}>
+          {criarStep === 1 && (
+            <div>
+              <h3 style={{ margin: '0 0 6px 0', fontSize: 17, fontWeight: 700 }}>Selecione o Tipo de Contrato</h3>
+              <p style={{ color: COLORS.gray700, fontSize: 14, marginBottom: 20, marginTop: 0 }}>Escolha a categoria que melhor se enquadra no seu contrato.</p>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
+                {tipos.map(t => (
+                  <button key={t} onClick={() => setContratoForm(f => ({ ...f, tipo: t }))} style={{ padding: '14px 16px', border: `2px solid ${contratoForm.tipo === t ? COLORS.green : COLORS.gray200}`, borderRadius: 10, background: contratoForm.tipo === t ? COLORS.greenLight : COLORS.white, cursor: 'pointer', textAlign: 'left', fontSize: 13, fontWeight: 600, color: contratoForm.tipo === t ? COLORS.green : COLORS.gray900 }}>{t}</button>
+                ))}
+              </div>
+            </div>
+          )}
+          {criarStep === 2 && (
+            <div>
+              <h3 style={{ margin: '0 0 18px 0', fontSize: 17, fontWeight: 700 }}>Identificação das Partes</h3>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+                {[['parteA', 'Parte A (Contratante)', 'Nome completo ou Razão Social'], ['parteB', 'Parte B (Contratado)', 'Nome completo ou Razão Social']].map(([field, label, placeholder]) => (
+                  <div key={field}>
+                    <label style={{ fontSize: 13, fontWeight: 600, color: COLORS.gray900, display: 'block', marginBottom: 6 }}>{label}</label>
+                    <input value={contratoForm[field]} onChange={e => setContratoForm(f => ({ ...f, [field]: e.target.value }))} placeholder={placeholder} style={{ width: '100%', padding: '10px 12px', border: `1px solid ${COLORS.gray300}`, borderRadius: 8, fontSize: 13, boxSizing: 'border-box', outline: 'none' }} />
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+          {criarStep === 3 && (
+            <div>
+              <h3 style={{ margin: '0 0 18px 0', fontSize: 17, fontWeight: 700 }}>Detalhes do Contrato</h3>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+                {[['objeto', 'Objeto do Contrato', 'Descreva o objeto...', 'textarea'], ['prazo', 'Prazo de Vigência', 'Ex: 12 meses', 'input'], ['valor', 'Valor', 'Ex: R$ 5.000,00', 'input'], ['garantia', 'Garantias', 'Ex: Caução, fiador...', 'input'], ['penalidade', 'Penalidades', 'Ex: 10% sobre o valor', 'input']].map(([field, label, placeholder, type]) => (
+                  <div key={field} style={{ gridColumn: type === 'textarea' ? '1 / -1' : 'auto' }}>
+                    <label style={{ fontSize: 13, fontWeight: 600, color: COLORS.gray900, display: 'block', marginBottom: 6 }}>{label}</label>
+                    {type === 'textarea' ? (
+                      <textarea value={contratoForm[field]} onChange={e => setContratoForm(f => ({ ...f, [field]: e.target.value }))} placeholder={placeholder} rows={3} style={{ width: '100%', padding: '10px 12px', border: `1px solid ${COLORS.gray300}`, borderRadius: 8, fontSize: 13, boxSizing: 'border-box', resize: 'vertical', outline: 'none' }} />
+                    ) : (
+                      <input value={contratoForm[field]} onChange={e => setContratoForm(f => ({ ...f, [field]: e.target.value }))} placeholder={placeholder} style={{ width: '100%', padding: '10px 12px', border: `1px solid ${COLORS.gray300}`, borderRadius: 8, fontSize: 13, boxSizing: 'border-box', outline: 'none' }} />
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+          {criarStep === 4 && (
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
+                <div style={{ width: 36, height: 36, borderRadius: 8, background: COLORS.greenLight, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Cpu size={18} color={COLORS.green} /></div>
+                <div><h3 style={{ margin: 0, fontSize: 17, fontWeight: 700 }}>Revisão por IA Jurídica</h3><p style={{ margin: 0, fontSize: 13, color: COLORS.gray700 }}>Análise automática do rascunho gerado</p></div>
+              </div>
+              <div style={{ background: COLORS.gray50, borderRadius: 10, padding: 20, marginBottom: 16, border: `1px solid ${COLORS.gray200}`, fontSize: 13, lineHeight: 1.8, color: COLORS.gray900 }}>
+                <strong>CONTRATO DE {(contratoForm.tipo || 'PRESTAÇÃO DE SERVIÇOS').toUpperCase()}</strong><br /><br />
+                Entre <strong>{contratoForm.parteA || 'PARTE A'}</strong> (Contratante) e <strong>{contratoForm.parteB || 'PARTE B'}</strong> (Contratado).<br /><br />
+                <strong>CLÁUSULA 1 — DO OBJETO:</strong> {contratoForm.objeto || 'Objeto a ser definido conforme acordado entre as partes.'}<br /><br />
+                <strong>CLÁUSULA 2 — DO PRAZO:</strong> O presente contrato vigorará pelo período de {contratoForm.prazo || '12 (doze) meses'}.<br /><br />
+                <strong>CLÁUSULA 3 — DO VALOR:</strong> O valor total é de {contratoForm.valor || 'a ser acordado'}.<br /><br />
+                <strong>CLÁUSULA 4 — DAS GARANTIAS:</strong> {contratoForm.garantia || 'Não se aplica.'}<br /><br />
+                <strong>CLÁUSULA 5 — DAS PENALIDADES:</strong> {contratoForm.penalidade || 'Multa de 2% sobre o valor em caso de inadimplência.'}
+              </div>
+              <div style={{ background: '#FFF8E6', border: `1px solid ${COLORS.yellow}`, borderRadius: 10, padding: 14, display: 'flex', gap: 10 }}>
+                <AlertTriangle size={16} color="#856404" style={{ flexShrink: 0, marginTop: 2 }} />
+                <div style={{ fontSize: 13, color: '#856404' }}><strong>IA identificou:</strong> Recomenda-se adicionar cláusula de foro de eleição e cláusula de rescisão antecipada para maior segurança jurídica.</div>
+              </div>
+            </div>
+          )}
+          {criarStep === 5 && (
+            <div style={{ textAlign: 'center', padding: '20px 0' }}>
+              <div style={{ width: 64, height: 64, borderRadius: '50%', background: COLORS.greenLight, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}><CheckCircle size={32} color={COLORS.green} /></div>
+              <h3 style={{ fontSize: 20, fontWeight: 700, margin: '0 0 8px 0' }}>Contrato Criado com Sucesso!</h3>
+              <p style={{ color: COLORS.gray700, fontSize: 14, marginBottom: 24 }}>Seu contrato foi gerado e está pronto para envio às partes.</p>
+              <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
+                <button onClick={() => setActivePage('assinatura')} style={{ padding: '10px 20px', background: COLORS.green, color: COLORS.white, border: 'none', borderRadius: 8, fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>Enviar para Assinatura</button>
+                <button onClick={() => setActivePage('negociacao')} style={{ padding: '10px 20px', background: COLORS.blue, color: COLORS.white, border: 'none', borderRadius: 8, fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>Abrir Negociação</button>
+                <button onClick={() => { setCriarStep(1); setContratoForm({ tipo: '', objeto: '', prazo: '', valor: '', garantia: '', penalidade: '', parteA: '', parteB: '' }); }} style={{ padding: '10px 20px', background: COLORS.white, color: COLORS.gray700, border: `1px solid ${COLORS.gray300}`, borderRadius: 8, fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>Novo Contrato</button>
+              </div>
+            </div>
+          )}
+          {criarStep < 5 && (
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 24, paddingTop: 20, borderTop: `1px solid ${COLORS.gray200}` }}>
+              <button onClick={() => setCriarStep(s => Math.max(1, s - 1))} disabled={criarStep === 1} style={{ padding: '9px 20px', border: `1px solid ${COLORS.gray300}`, borderRadius: 8, background: COLORS.white, color: COLORS.gray700, fontSize: 13, fontWeight: 600, cursor: criarStep === 1 ? 'default' : 'pointer', opacity: criarStep === 1 ? 0.5 : 1 }}>← Voltar</button>
+              <button onClick={() => setCriarStep(s => Math.min(5, s + 1))} style={{ padding: '9px 22px', background: COLORS.green, color: COLORS.white, border: 'none', borderRadius: 8, fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>{criarStep === 4 ? 'Finalizar Contrato' : 'Próximo →'}</button>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  function renderModelos() {
+    return (
+      <div>
+        <div style={{ marginBottom: 20 }}>
+          <h2 style={{ fontSize: 22, fontWeight: 700, margin: 0 }}>Biblioteca de Modelos</h2>
+          <p style={{ color: COLORS.gray700, fontSize: 14, marginTop: 4 }}>{modelos.length} modelos jurídicos pré-aprovados disponíveis</p>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16 }}>
+          {modelos.map(m => (
+            <div key={m.id} style={{ background: COLORS.white, borderRadius: 12, border: `1px solid ${COLORS.gray200}`, padding: 20 }}>
+              <div style={{ fontSize: 28, marginBottom: 10 }}>{m.icon}</div>
+              <div style={{ fontSize: 14, fontWeight: 700, color: COLORS.gray900, marginBottom: 4 }}>{m.nome}</div>
+              <div style={{ fontSize: 12, color: COLORS.blue, fontWeight: 600, marginBottom: 10 }}>{m.categoria}</div>
+              <div style={{ display: 'flex', gap: 8, marginBottom: 14, flexWrap: 'wrap' }}>
+                <span style={{ fontSize: 11, color: COLORS.gray700 }}>⭐ {m.rating}</span>
+                <span style={{ fontSize: 11, color: COLORS.gray500 }}>· {m.usos.toLocaleString('pt-BR')} usos</span>
+                <span style={{ fontSize: 11, color: COLORS.gray500 }}>· {m.tempo}</span>
+              </div>
+              <button onClick={() => { setContratoForm(f => ({ ...f, tipo: m.nome })); setCriarStep(2); setActivePage('criar'); }} style={{ width: '100%', padding: '8px 0', background: COLORS.green, color: COLORS.white, border: 'none', borderRadius: 8, fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>Usar Modelo</button>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  function renderNegociacao() {
+    return (
+      <div>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
+          <div>
+            <h2 style={{ fontSize: 22, fontWeight: 700, margin: 0 }}>Negociação Contratual</h2>
+            <p style={{ color: COLORS.gray700, fontSize: 14, marginTop: 4 }}>Prestação de Serviços de TI — Tech Solutions vs StartupXYZ</p>
+          </div>
+          <div style={{ display: 'flex', gap: 10 }}>
+            <button style={{ padding: '9px 18px', border: `1px solid ${COLORS.gray300}`, borderRadius: 8, background: COLORS.white, color: COLORS.gray700, fontSize: 13, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}><Download size={14} /> Exportar</button>
+            <button onClick={() => setActivePage('assinatura')} style={{ padding: '9px 18px', background: COLORS.green, color: COLORS.white, border: 'none', borderRadius: 8, fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>Enviar para Assinatura →</button>
+          </div>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.4fr', gap: 20 }}>
+          {/* Versioning panel */}
+          <div>
+            <div style={{ background: COLORS.white, borderRadius: 12, border: `1px solid ${COLORS.gray200}`, padding: 20, marginBottom: 16 }}>
+              <h3 style={{ margin: '0 0 16px 0', fontSize: 15, fontWeight: 700 }}>Histórico de Versões</h3>
+              {negociacaoVersions.map((v, i) => (
+                <div key={v.versao} style={{ display: 'flex', gap: 12, paddingBottom: 16, marginBottom: 16, borderBottom: i < negociacaoVersions.length - 1 ? `1px solid ${COLORS.gray100}` : 'none', position: 'relative' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0 }}>
+                    <div style={{ width: 28, height: 28, borderRadius: '50%', background: i === negociacaoVersions.length - 1 ? COLORS.green : COLORS.gray200, color: i === negociacaoVersions.length - 1 ? COLORS.white : COLORS.gray700, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700, flexShrink: 0 }}>{i + 1}</div>
+                    {i < negociacaoVersions.length - 1 && <div style={{ width: 2, flex: 1, background: COLORS.gray200, marginTop: 4 }} />}
+                  </div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                      <div style={{ fontSize: 13, fontWeight: 700, color: COLORS.gray900 }}>{v.versao}</div>
+                      <span style={{ fontSize: 11, padding: '2px 8px', borderRadius: 10, background: v.status === 'Aguardando' ? '#FFF3CD' : v.status === 'Enviado' ? COLORS.blueLight : COLORS.greenLight, color: v.status === 'Aguardando' ? '#856404' : v.status === 'Enviado' ? COLORS.blue : COLORS.green, fontWeight: 700 }}>{v.status}</span>
+                    </div>
+                    <div style={{ fontSize: 12, color: COLORS.gray500, marginTop: 2 }}>{v.autor}</div>
+                    <div style={{ fontSize: 11, color: COLORS.gray500 }}>{v.data}</div>
+                    {v.alteracoes > 0 && <div style={{ marginTop: 4, fontSize: 11, color: COLORS.orange, fontWeight: 600 }}>✏️ {v.alteracoes} alteração(ões)</div>}
+                  </div>
+                </div>
+              ))}
+              <button style={{ width: '100%', padding: '8px 0', border: `1.5px dashed ${COLORS.gray300}`, borderRadius: 8, background: 'transparent', color: COLORS.gray500, fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>+ Propor Nova Versão</button>
+            </div>
+
+            <div style={{ background: COLORS.white, borderRadius: 12, border: `1px solid ${COLORS.gray200}`, padding: 20 }}>
+              <h3 style={{ margin: '0 0 14px 0', fontSize: 15, fontWeight: 700 }}>Status da Negociação</h3>
+              {[
+                { label: 'Pontos acordados', value: 8, total: 11, color: COLORS.green },
+                { label: 'Em discussão', value: 2, total: 11, color: COLORS.yellow },
+                { label: 'Pendentes', value: 1, total: 11, color: COLORS.red },
+              ].map(x => (
+                <div key={x.label} style={{ marginBottom: 12 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                    <span style={{ fontSize: 12, color: COLORS.gray700 }}>{x.label}</span>
+                    <span style={{ fontSize: 12, fontWeight: 700, color: x.color }}>{x.value}/{x.total}</span>
+                  </div>
+                  <div style={{ height: 6, background: COLORS.gray200, borderRadius: 3, overflow: 'hidden' }}>
+                    <div style={{ width: `${(x.value / x.total) * 100}%`, height: '100%', background: x.color, borderRadius: 3 }} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Comments panel */}
+          <div style={{ background: COLORS.white, borderRadius: 12, border: `1px solid ${COLORS.gray200}`, padding: 20, display: 'flex', flexDirection: 'column' }}>
+            <h3 style={{ margin: '0 0 16px 0', fontSize: 15, fontWeight: 700 }}>Comentários por Cláusula</h3>
+            <div style={{ flex: 1, overflowY: 'auto', maxHeight: 400 }}>
+              {negComments.map(c => (
+                <div key={c.id} style={{ marginBottom: 16, padding: 14, borderRadius: 10, border: `1px solid ${c.status === 'aberto' ? COLORS.orange + '60' : COLORS.gray200}`, background: c.status === 'aberto' ? '#FFF8F0' : COLORS.gray50 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <div style={{ width: 28, height: 28, borderRadius: '50%', background: COLORS.green, color: COLORS.white, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700 }}>{c.avatar}</div>
+                      <div>
+                        <div style={{ fontSize: 12, fontWeight: 700, color: COLORS.gray900 }}>{c.autor}</div>
+                        <div style={{ fontSize: 11, color: COLORS.gray500 }}>{c.data}</div>
+                      </div>
+                    </div>
+                    <span style={{ fontSize: 11, padding: '2px 8px', borderRadius: 8, background: c.status === 'aberto' ? '#FFF3CD' : COLORS.greenLight, color: c.status === 'aberto' ? '#856404' : COLORS.green, fontWeight: 700 }}>{c.status === 'aberto' ? 'Aberto' : 'Respondido'}</span>
+                  </div>
+                  <div style={{ fontSize: 11, color: COLORS.blue, fontWeight: 600, marginBottom: 6 }}>📌 {c.clausula}</div>
+                  <div style={{ fontSize: 13, color: COLORS.gray700, lineHeight: 1.6 }}>{c.texto}</div>
+                  {c.status === 'aberto' && (
+                    <button style={{ marginTop: 10, padding: '5px 12px', background: COLORS.orange + '20', border: `1px solid ${COLORS.orange}`, color: COLORS.orange, borderRadius: 6, fontSize: 11, fontWeight: 700, cursor: 'pointer' }}>Responder</button>
+                  )}
+                </div>
+              ))}
+            </div>
+            <div style={{ marginTop: 16, paddingTop: 16, borderTop: `1px solid ${COLORS.gray200}` }}>
+              <div style={{ fontSize: 12, fontWeight: 600, color: COLORS.gray900, marginBottom: 8 }}>Novo comentário</div>
+              <textarea
+                value={negCommentText}
+                onChange={e => setNegCommentText(e.target.value)}
+                placeholder="Adicione um comentário ou proposta de alteração sobre uma cláusula..."
+                rows={3}
+                style={{ width: '100%', padding: '10px 12px', border: `1px solid ${COLORS.gray300}`, borderRadius: 8, fontSize: 13, resize: 'none', outline: 'none', boxSizing: 'border-box' }}
+              />
+              <button
+                onClick={() => {
+                  if (!negCommentText.trim()) return;
+                  setNegComments(prev => [...prev, { id: prev.length + 1, autor: 'Saulo Silva', avatar: 'S', data: 'Agora', texto: negCommentText, clausula: 'Geral', status: 'aberto' }]);
+                  setNegCommentText('');
+                }}
+                style={{ marginTop: 8, padding: '8px 20px', background: COLORS.green, color: COLORS.white, border: 'none', borderRadius: 8, fontWeight: 700, fontSize: 13, cursor: 'pointer' }}
+              >
+                Enviar Comentário
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  function renderAlertas() {
+    return (
+      <div>
+        <h2 style={{ fontSize: 22, fontWeight: 700, margin: '0 0 20px 0' }}>Central de Alertas</h2>
+        <div style={{ display: 'flex', gap: 16, marginBottom: 20 }}>
+          {[{ label: 'Urgentes', count: 2, color: COLORS.red }, { label: 'Médios', count: 2, color: COLORS.orange }, { label: 'Informativos', count: 1, color: COLORS.blue }].map(x => (
+            <div key={x.label} style={{ background: COLORS.white, borderRadius: 10, border: `1px solid ${COLORS.gray200}`, padding: '14px 20px', flex: 1, display: 'flex', alignItems: 'center', gap: 12 }}>
+              <div style={{ fontSize: 24, fontWeight: 700, color: x.color }}>{x.count}</div>
+              <div style={{ fontSize: 13, color: COLORS.gray700 }}>{x.label}</div>
+            </div>
+          ))}
+        </div>
+        <div style={{ background: COLORS.white, borderRadius: 12, border: `1px solid ${COLORS.gray200}` }}>
+          {alertsList.map((a, i) => {
+            const AlertIcon = a.icon;
+            return (
+              <div key={a.id} style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '16px 20px', borderBottom: i < alertsList.length - 1 ? `1px solid ${COLORS.gray100}` : 'none' }}>
+                <div style={{ width: 40, height: 40, borderRadius: 10, background: a.urgencia === 'alta' ? '#FDECEA' : a.urgencia === 'media' ? '#FFF3CD' : COLORS.greenLight, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                  <AlertIcon size={18} color={a.urgencia === 'alta' ? COLORS.red : a.urgencia === 'media' ? '#856404' : COLORS.green} />
+                </div>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontSize: 14, fontWeight: 600, color: COLORS.gray900 }}>{a.titulo}</div>
+                  <div style={{ fontSize: 12, color: COLORS.gray500 }}>{a.contrato} · {a.data}</div>
+                </div>
+                <span style={{ padding: '2px 8px', borderRadius: 10, background: a.urgencia === 'alta' ? '#FDECEA' : a.urgencia === 'media' ? '#FFF3CD' : COLORS.greenLight, color: a.urgencia === 'alta' ? COLORS.red : a.urgencia === 'media' ? '#856404' : COLORS.green, fontSize: 11, fontWeight: 700, textTransform: 'uppercase' }}>{a.urgencia}</span>
+                <button style={{ padding: '7px 14px', background: COLORS.greenLight, color: COLORS.green, border: 'none', borderRadius: 8, fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>Agir</button>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  function renderIA() {
+    return (
+      <div>
+        <div style={{ marginBottom: 20 }}>
+          <h2 style={{ fontSize: 22, fontWeight: 700, margin: 0 }}>IA Jurídica</h2>
+          <p style={{ color: COLORS.gray700, fontSize: 14, marginTop: 4 }}>Assistente inteligente para análise, revisão e geração de contratos</p>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 20 }}>
+          {[
+            { iconC: FileText, title: 'Gerar Contrato', desc: 'Crie contratos do zero com IA', color: COLORS.green },
+            { iconC: Search, title: 'Revisar Cláusulas', desc: 'Análise detalhada de cláusulas', color: COLORS.blue },
+            { iconC: Shield, title: 'Detectar Riscos', desc: 'Identifique problemas jurídicos', color: COLORS.red },
+            { iconC: MessageSquare, title: 'Explicar Termos', desc: 'Linguagem simples e acessível', color: COLORS.purple },
+          ].map(c => {
+            const CardIcon = c.iconC;
+            return (
+              <button key={c.title} onClick={() => setIaQuery(c.title + ': ')} style={{ background: COLORS.white, border: `1px solid ${COLORS.gray200}`, borderRadius: 12, padding: '16px 20px', cursor: 'pointer', textAlign: 'left', display: 'flex', gap: 14, alignItems: 'center' }}>
+                <div style={{ width: 40, height: 40, borderRadius: 10, background: c.color + '18', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><CardIcon size={20} color={c.color} /></div>
+                <div>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: COLORS.gray900 }}>{c.title}</div>
+                  <div style={{ fontSize: 12, color: COLORS.gray700, marginTop: 2 }}>{c.desc}</div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+        <div style={{ background: COLORS.white, borderRadius: 12, border: `1px solid ${COLORS.gray200}`, padding: 20 }}>
+          <h3 style={{ margin: '0 0 14px 0', fontSize: 16, fontWeight: 700 }}>Consultar IA Jurídica</h3>
+          <div style={{ display: 'flex', gap: 10, marginBottom: 16 }}>
+            <textarea value={iaQuery} onChange={e => setIaQuery(e.target.value)} placeholder="Ex: Revisar cláusula de rescisão antecipada em contrato de prestação de serviços..." rows={3} style={{ flex: 1, padding: '10px 14px', border: `1px solid ${COLORS.gray300}`, borderRadius: 8, fontSize: 13, resize: 'none', outline: 'none' }} />
+            <button onClick={handleIaSubmit} disabled={iaLoading} style={{ padding: '0 20px', background: COLORS.green, color: COLORS.white, border: 'none', borderRadius: 8, fontWeight: 700, fontSize: 13, cursor: iaLoading ? 'default' : 'pointer', opacity: iaLoading ? 0.7 : 1 }}>{iaLoading ? '...' : '→'}</button>
+          </div>
+          {iaLoading && <div style={{ padding: '20px', textAlign: 'center', color: COLORS.gray500, fontSize: 13 }}>🤖 Analisando com IA Jurídica...</div>}
+          {iaResponse && (
+            <div style={{ background: COLORS.gray50, borderRadius: 10, padding: 16, border: `1px solid ${COLORS.gray200}` }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: COLORS.green, marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.5px' }}>Resposta da IA Jurídica</div>
+              <div style={{ fontSize: 13, color: COLORS.gray900, lineHeight: 1.8, whiteSpace: 'pre-line' }}>{iaResponse}</div>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  function renderMarketplace() {
+    const especialidades = ['Todos', 'Contratual', 'Trabalhista', 'Imobiliário', 'Empresarial', 'Arbitragem'];
+    const filtered = marketFilter === 'Todos' ? advogados : advogados.filter(a => a.especialidade.toLowerCase().includes(marketFilter.toLowerCase()) || a.tags.some(t => t.toLowerCase().includes(marketFilter.toLowerCase())));
+    return (
+      <div>
+        <div style={{ marginBottom: 20 }}>
+          <h2 style={{ fontSize: 22, fontWeight: 700, margin: 0 }}>Marketplace Jurídico</h2>
+          <p style={{ color: COLORS.gray700, fontSize: 14, marginTop: 4 }}>Conecte-se a advogados especializados verificados · {advogados.length} profissionais disponíveis</p>
+        </div>
+        <div style={{ display: 'flex', gap: 8, marginBottom: 20, flexWrap: 'wrap' }}>
+          {especialidades.map(e => (
+            <button key={e} onClick={() => setMarketFilter(e)} style={{ padding: '7px 14px', borderRadius: 20, border: `1.5px solid ${marketFilter === e ? COLORS.blue : COLORS.gray300}`, background: marketFilter === e ? COLORS.blueLight : COLORS.white, color: marketFilter === e ? COLORS.blue : COLORS.gray700, fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>{e}</button>
+          ))}
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16 }}>
+          {filtered.map(adv => (
+            <div key={adv.id} style={{ background: COLORS.white, borderRadius: 12, border: `1px solid ${COLORS.gray200}`, padding: 20 }}>
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, marginBottom: 12 }}>
+                <div style={{ width: 48, height: 48, borderRadius: '50%', background: `linear-gradient(135deg, ${COLORS.green}, ${COLORS.blue})`, color: COLORS.white, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, fontWeight: 700, flexShrink: 0 }}>{adv.avatar}</div>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: COLORS.gray900 }}>{adv.nome}</div>
+                  <div style={{ fontSize: 12, color: COLORS.blue, fontWeight: 600 }}>{adv.especialidade}</div>
+                  <div style={{ fontSize: 11, color: COLORS.gray500 }}>{adv.oab}</div>
+                </div>
+                <div style={{ width: 10, height: 10, borderRadius: '50%', background: adv.disponivel ? COLORS.green : COLORS.gray300, flexShrink: 0, marginTop: 4 }} title={adv.disponivel ? 'Disponível' : 'Indisponível'} />
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+                <span style={{ fontSize: 13, fontWeight: 700, color: COLORS.gray900 }}>⭐ {adv.rating}</span>
+                <span style={{ fontSize: 12, color: COLORS.gray500 }}>({adv.avaliacoes} avaliações)</span>
+                <span style={{ marginLeft: 'auto', fontSize: 13, fontWeight: 700, color: COLORS.green }}>{adv.valor}</span>
+              </div>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 14 }}>
+                {adv.tags.map(tag => (
+                  <span key={tag} style={{ fontSize: 11, padding: '2px 8px', borderRadius: 6, background: COLORS.blueLight, color: COLORS.blue, fontWeight: 600 }}>{tag}</span>
+                ))}
+              </div>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button style={{ flex: 1, padding: '8px 0', background: adv.disponivel ? COLORS.green : COLORS.gray200, color: adv.disponivel ? COLORS.white : COLORS.gray500, border: 'none', borderRadius: 8, fontWeight: 700, fontSize: 12, cursor: adv.disponivel ? 'pointer' : 'default' }}>
+                  {adv.disponivel ? 'Contratar' : 'Indisponível'}
+                </button>
+                <button style={{ padding: '8px 12px', border: `1px solid ${COLORS.gray300}`, borderRadius: 8, background: COLORS.white, cursor: 'pointer' }}><MessageSquare size={14} color={COLORS.gray700} /></button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  function renderConflitos() {
+    const fases = ['Negociação', 'Mediação', 'Arbitragem', 'Encerrado'];
+    return (
+      <div>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
+          <div>
+            <h2 style={{ fontSize: 22, fontWeight: 700, margin: 0 }}>Central de Conflitos</h2>
+            <p style={{ color: COLORS.gray700, fontSize: 14, marginTop: 4 }}>Resolução de disputas com mediação e arbitragem digital</p>
+          </div>
+          <button style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '9px 18px', background: COLORS.red, color: COLORS.white, border: 'none', borderRadius: 8, fontWeight: 700, fontSize: 14, cursor: 'pointer' }}><PlusCircle size={16} /> Abrir Disputa</button>
+        </div>
+
+        <div style={{ display: 'flex', gap: 16, marginBottom: 20 }}>
+          {fases.map(fase => {
+            const count = conflitos.filter(c => c.fase === fase).length;
+            const colors = { 'Negociação': COLORS.orange, 'Mediação': COLORS.blue, 'Arbitragem': COLORS.purple, 'Encerrado': COLORS.gray500 };
+            return (
+              <div key={fase} style={{ background: COLORS.white, borderRadius: 10, border: `1px solid ${COLORS.gray200}`, padding: '14px 20px', flex: 1 }}>
+                <div style={{ fontSize: 22, fontWeight: 700, color: colors[fase] }}>{count}</div>
+                <div style={{ fontSize: 13, color: COLORS.gray700, marginTop: 2 }}>{fase}</div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          {conflitos.map(c => (
+            <div key={c.id} style={{ background: COLORS.white, borderRadius: 12, border: `1px solid ${COLORS.gray200}`, padding: 20 }}>
+              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 14 }}>
+                <div>
+                  <div style={{ fontSize: 15, fontWeight: 700, color: COLORS.gray900 }}>{c.contrato}</div>
+                  <div style={{ fontSize: 13, color: COLORS.gray500, marginTop: 2 }}>{c.partes}</div>
+                </div>
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                  <span style={{ fontSize: 12, padding: '3px 10px', borderRadius: 10, background: c.tipo === 'Inadimplência' ? '#FDECEA' : c.tipo === 'Rescisão' ? '#FFF3CD' : COLORS.blueLight, color: c.tipo === 'Inadimplência' ? COLORS.red : c.tipo === 'Rescisão' ? '#856404' : COLORS.blue, fontWeight: 700 }}>{c.tipo}</span>
+                  <span style={{ fontSize: 12, padding: '3px 10px', borderRadius: 10, background: COLORS.purple + '18', color: COLORS.purple, fontWeight: 700 }}>{c.fase}</span>
+                </div>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16, marginBottom: 14 }}>
+                <div><div style={{ fontSize: 11, color: COLORS.gray500, marginBottom: 2 }}>Valor em disputa</div><div style={{ fontSize: 14, fontWeight: 700, color: COLORS.gray900 }}>{c.valor}</div></div>
+                <div><div style={{ fontSize: 11, color: COLORS.gray500, marginBottom: 2 }}>Abertura</div><div style={{ fontSize: 13, color: COLORS.gray700 }}>{c.abertura}</div></div>
+                <div><div style={{ fontSize: 11, color: COLORS.gray500, marginBottom: 2 }}>Prazo de resolução</div><div style={{ fontSize: 13, color: COLORS.gray700 }}>{c.prazo}</div></div>
+              </div>
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+                  <span style={{ fontSize: 12, color: COLORS.gray700 }}>Progresso da resolução</span>
+                  <span style={{ fontSize: 12, fontWeight: 700, color: COLORS.green }}>{c.progresso}%</span>
+                </div>
+                <div style={{ height: 6, background: COLORS.gray200, borderRadius: 3, overflow: 'hidden' }}>
+                  <div style={{ width: `${c.progresso}%`, height: '100%', background: c.progresso >= 80 ? COLORS.green : c.progresso >= 50 ? COLORS.blue : COLORS.orange, borderRadius: 3, transition: 'width 0.3s' }} />
+                </div>
+              </div>
+              <div style={{ marginTop: 14, display: 'flex', gap: 8 }}>
+                <button style={{ padding: '7px 16px', background: COLORS.greenLight, color: COLORS.green, border: 'none', borderRadius: 8, fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>Ver Detalhes</button>
+                <button style={{ padding: '7px 16px', border: `1px solid ${COLORS.gray300}`, background: COLORS.white, color: COLORS.gray700, borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>Histórico</button>
+                {c.fase === 'Negociação' && <button style={{ padding: '7px 16px', background: COLORS.orange + '20', color: COLORS.orange, border: `1px solid ${COLORS.orange}`, borderRadius: 8, fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>Escalar para Mediação</button>}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  function renderPlanos() {
+    return (
+      <div>
+        <div style={{ textAlign: 'center', marginBottom: 28 }}>
+          <h2 style={{ fontSize: 22, fontWeight: 700, margin: 0 }}>Planos e Preços</h2>
+          <p style={{ color: COLORS.gray700, fontSize: 14, marginTop: 6 }}>Escolha o plano ideal para o seu perfil</p>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16 }}>
+          {planos.map(p => (
+            <div key={p.id} style={{ background: COLORS.white, borderRadius: 14, border: `2px solid ${p.destaque ? COLORS.green : COLORS.gray200}`, padding: 24, position: 'relative' }}>
+              {p.destaque && <div style={{ position: 'absolute', top: -12, left: '50%', transform: 'translateX(-50%)', background: COLORS.green, color: COLORS.white, fontSize: 11, fontWeight: 700, padding: '3px 12px', borderRadius: 20 }}>MAIS POPULAR</div>}
+              <div style={{ fontSize: 16, fontWeight: 700, color: p.cor, marginBottom: 6 }}>{p.nome}</div>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 4, marginBottom: 16 }}>
+                <span style={{ fontSize: 28, fontWeight: 700, color: COLORS.gray900 }}>{p.preco}</span>
+                <span style={{ fontSize: 13, color: COLORS.gray500 }}>{p.periodo}</span>
+              </div>
+              <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 20px 0' }}>
+                {p.features.map(f => (
+                  <li key={f} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, marginBottom: 8, fontSize: 13, color: COLORS.gray700 }}>
+                    <CheckCircle size={14} color={COLORS.green} style={{ flexShrink: 0, marginTop: 2 }} />{f}
+                  </li>
+                ))}
+              </ul>
+              <button style={{ width: '100%', padding: '10px 0', background: p.destaque ? COLORS.green : COLORS.white, color: p.destaque ? COLORS.white : p.cor, border: `2px solid ${p.cor}`, borderRadius: 8, fontWeight: 700, fontSize: 13, cursor: 'pointer' }}>{p.cta}</button>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  function renderAssinatura() {
+    const doc = contracts[1];
+    return (
+      <div>
+        <h2 style={{ fontSize: 22, fontWeight: 700, margin: '0 0 20px 0' }}>Central de Assinaturas</h2>
+        <div style={{ background: COLORS.white, borderRadius: 12, border: `1px solid ${COLORS.gray200}`, padding: 24, marginBottom: 16 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20 }}>
+            <div>
+              <div style={{ fontSize: 16, fontWeight: 700 }}>{doc.nome}</div>
+              <div style={{ fontSize: 13, color: COLORS.gray500, marginTop: 3 }}>{doc.partes} · Criado em {doc.criado}</div>
+            </div>
+            {renderStatusBadge(doc.status)}
+          </div>
+          <div style={{ display: 'flex', gap: 20 }}>
+            {[{ nome: 'Tech Solutions Ltda', tipo: 'Contratante', status: 'Assinado', data: '10/01/2025 14:32', ip: '177.52.xx.xx' }, { nome: 'StartupXYZ', tipo: 'Contratado', status: 'Pendente', data: '-', ip: '-' }, { nome: 'Carlos Andrade', tipo: 'Testemunha', status: 'Pendente', data: '-', ip: '-' }].map(p => (
+              <div key={p.nome} style={{ flex: 1, border: `1px solid ${COLORS.gray200}`, borderRadius: 10, padding: 16 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10 }}>
+                  <div style={{ fontSize: 13, fontWeight: 700 }}>{p.nome}</div>
+                  <span style={{ fontSize: 11, padding: '2px 8px', borderRadius: 10, background: p.status === 'Assinado' ? COLORS.greenLight : '#FFF3CD', color: p.status === 'Assinado' ? COLORS.green : '#856404', fontWeight: 700 }}>{p.status}</span>
+                </div>
+                <div style={{ fontSize: 12, color: COLORS.gray500 }}>{p.tipo}</div>
+                {p.status === 'Assinado' ? (
+                  <div style={{ marginTop: 8, fontSize: 12, color: COLORS.gray700 }}>
+                    <div>📅 {p.data}</div><div>🌐 IP: {p.ip}</div>
+                  </div>
+                ) : (
+                  <button style={{ marginTop: 10, width: '100%', padding: '7px 0', background: COLORS.green, color: COLORS.white, border: 'none', borderRadius: 6, fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>Assinar Agora</button>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+        <div style={{ background: COLORS.blueLight, borderRadius: 10, padding: 16, display: 'flex', gap: 12, alignItems: 'center' }}>
+          <Shield size={20} color={COLORS.blue} />
+          <div style={{ fontSize: 13, color: COLORS.blue }}><strong>Segurança ICP-Brasil:</strong> Assinaturas com validade jurídica, registradas com data, hora, IP e dispositivo. Criptografia AES-256 e TLS 1.3.</div>
+        </div>
+      </div>
+    );
+  }
+
+  function renderUsuarios() {
+    const perfis = [
+      { nome: 'Ana Beatriz Oliveira', perfil: 'Administrador', email: 'ana@empresa.com', status: 'Ativo', ultimo: 'Hoje' },
+      { nome: 'Carlos Roberto Mendes', perfil: 'Advogado', email: 'carlos@escritorio.com', status: 'Ativo', ultimo: 'Há 1 dia' },
+      { nome: 'Fernanda Lima', perfil: 'Colaborador', email: 'fernanda@empresa.com', status: 'Ativo', ultimo: 'Hoje' },
+      { nome: 'Marcos Paulo Santos', perfil: 'Cliente', email: 'marcos@gmail.com', status: 'Inativo', ultimo: 'Há 1 semana' },
+    ];
+    const perfilColors = { Administrador: COLORS.purple, Advogado: COLORS.blue, Colaborador: COLORS.green, Cliente: COLORS.orange };
+    return (
+      <div>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
+          <h2 style={{ fontSize: 22, fontWeight: 700, margin: 0 }}>Gestão de Usuários</h2>
+          <button style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '9px 18px', background: COLORS.green, color: COLORS.white, border: 'none', borderRadius: 8, fontWeight: 700, fontSize: 14, cursor: 'pointer' }}><PlusCircle size={16} /> Novo Usuário</button>
+        </div>
+        <div style={{ background: COLORS.white, borderRadius: 12, border: `1px solid ${COLORS.gray200}`, overflow: 'hidden' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <thead>
+              <tr style={{ background: COLORS.gray50, borderBottom: `2px solid ${COLORS.gray200}` }}>
+                {['Nome', 'Perfil', 'E-mail', 'Status', 'Último Acesso'].map(h => (
+                  <th key={h} style={{ padding: '12px 16px', textAlign: 'left', fontSize: 12, fontWeight: 700, color: COLORS.gray700, textTransform: 'uppercase' }}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {perfis.map(u => (
+                <tr key={u.nome} style={{ borderBottom: `1px solid ${COLORS.gray100}` }}>
+                  <td style={{ padding: '13px 16px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <div style={{ width: 32, height: 32, borderRadius: '50%', background: COLORS.greenLight, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 700, color: COLORS.green }}>{u.nome[0]}</div>
+                      <span style={{ fontSize: 13, fontWeight: 600 }}>{u.nome}</span>
+                    </div>
+                  </td>
+                  <td style={{ padding: '13px 16px' }}>
+                    <span style={{ fontSize: 12, padding: '3px 10px', borderRadius: 10, background: (perfilColors[u.perfil] || COLORS.gray500) + '18', color: perfilColors[u.perfil] || COLORS.gray500, fontWeight: 700 }}>{u.perfil}</span>
+                  </td>
+                  <td style={{ padding: '13px 16px', fontSize: 13, color: COLORS.gray700 }}>{u.email}</td>
+                  <td style={{ padding: '13px 16px' }}>
+                    <span style={{ fontSize: 12, padding: '3px 10px', borderRadius: 10, background: u.status === 'Ativo' ? COLORS.greenLight : COLORS.gray100, color: u.status === 'Ativo' ? COLORS.green : COLORS.gray500, fontWeight: 700 }}>{u.status}</span>
+                  </td>
+                  <td style={{ padding: '13px 16px', fontSize: 13, color: COLORS.gray500 }}>{u.ultimo}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    );
+  }
+
+  function renderGenerica(title, desc, color, IconComp) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '60px 20px', textAlign: 'center' }}>
+        <div style={{ width: 64, height: 64, borderRadius: 16, background: color + '18', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 16 }}><IconComp size={32} color={color} /></div>
+        <h3 style={{ fontSize: 20, fontWeight: 700, margin: '0 0 8px 0' }}>{title}</h3>
+        <p style={{ color: COLORS.gray700, fontSize: 14, maxWidth: 420, lineHeight: 1.6 }}>{desc}</p>
+        <div style={{ marginTop: 20, padding: '10px 20px', background: color + '18', borderRadius: 8, fontSize: 13, color: color, fontWeight: 600 }}>Módulo disponível no plano Empresarial</div>
+      </div>
+    );
+  }
+
+  function renderContent() {
+    if (activePage === 'dashboard') return renderDashboard();
+    if (activePage === 'contratos') return renderContratos();
+    if (activePage === 'criar') return renderCriar();
+    if (activePage === 'modelos') return renderModelos();
+    if (activePage === 'negociacao') return renderNegociacao();
+    if (activePage === 'assinatura') return renderAssinatura();
+    if (activePage === 'alertas') return renderAlertas();
+    if (activePage === 'ia') return renderIA();
+    if (activePage === 'marketplace') return renderMarketplace();
+    if (activePage === 'conflitos') return renderConflitos();
+    if (activePage === 'pagamentos') return renderPlanos();
+    if (activePage === 'usuarios') return renderUsuarios();
+    if (activePage === 'configuracoes') return renderGenerica('Configurações da Plataforma', 'Gerencie notificações, integrações, segurança (MFA, logs de auditoria), white-label e configurações de API.', COLORS.gray700, Settings);
+    return renderDashboard();
+  }
+
+  return (
+    <div style={{ display: 'flex', height: '100vh', background: COLORS.gray50, overflow: 'hidden' }}>
+      {/* Sidebar */}
+      <div style={{ width: sidebarOpen ? 240 : 64, background: COLORS.white, borderRight: `1px solid ${COLORS.gray200}`, display: 'flex', flexDirection: 'column', transition: 'width 0.2s', flexShrink: 0, overflow: 'hidden' }}>
+        <div style={{ padding: '18px 16px', borderBottom: `1px solid ${COLORS.gray100}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 60 }}>
+          {sidebarOpen && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              {/* Handshake logo badge */}
+              <div style={{ width: 34, height: 34, borderRadius: 9, background: `linear-gradient(135deg, ${COLORS.green} 0%, ${COLORS.greenDark} 100%)`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: `0 2px 8px ${COLORS.green}44` }}>
+                <HandshakeLogo size={24} color={COLORS.white} />
+              </div>
+              <span style={{ fontSize: 18, fontWeight: 800, color: COLORS.gray900, letterSpacing: '-0.5px' }}>i<span style={{ color: COLORS.green }}>D</span>eal</span>
+            </div>
+          )}
+          {!sidebarOpen && (
+            <div style={{ width: 34, height: 34, borderRadius: 9, background: `linear-gradient(135deg, ${COLORS.green} 0%, ${COLORS.greenDark} 100%)`, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: `0 2px 8px ${COLORS.green}44` }}>
+              <HandshakeLogo size={22} color={COLORS.white} />
+            </div>
+          )}
+          <button onClick={() => setSidebarOpen(o => !o)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4, color: COLORS.gray500, marginLeft: sidebarOpen ? 0 : 'auto' }}>
+            {sidebarOpen ? <X size={18} /> : <Menu size={18} />}
+          </button>
+        </div>
+        <nav style={{ flex: 1, padding: '10px 8px', overflowY: 'auto' }}>
+          {navItems.map(item => {
+            const NavIcon = item.icon;
+            const active = activePage === item.id;
+            return (
+              <button key={item.id} onClick={() => setActivePage(item.id)} title={item.label} style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '9px 10px', borderRadius: 8, border: 'none', background: active ? COLORS.greenLight : 'transparent', color: active ? COLORS.green : COLORS.gray700, cursor: 'pointer', marginBottom: 2, textAlign: 'left', whiteSpace: 'nowrap', overflow: 'hidden' }}>
+                <NavIcon size={18} style={{ flexShrink: 0 }} />
+                {sidebarOpen && <span style={{ fontSize: 13, fontWeight: active ? 700 : 400 }}>{item.label}</span>}
+                {item.id === 'alertas' && notifCount > 0 && sidebarOpen && (
+                  <span style={{ marginLeft: 'auto', background: COLORS.red, color: COLORS.white, borderRadius: 10, padding: '1px 7px', fontSize: 11, fontWeight: 700 }}>{notifCount}</span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+        <div style={{ padding: '12px 8px', borderTop: `1px solid ${COLORS.gray100}` }}>
+          <button style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '9px 10px', borderRadius: 8, border: 'none', background: 'transparent', color: COLORS.gray500, cursor: 'pointer' }}>
+            <LogOut size={18} style={{ flexShrink: 0 }} />
+            {sidebarOpen && <span style={{ fontSize: 13 }}>Sair</span>}
+          </button>
+        </div>
+      </div>
+
+      {/* Main content */}
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+        <header style={{ background: COLORS.white, borderBottom: `1px solid ${COLORS.gray200}`, padding: '0 24px', height: 56, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
+          <div style={{ fontSize: 14, color: COLORS.gray500 }}>{navItems.find(n => n.id === activePage)?.label || 'Dashboard'}</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+            <button onClick={() => { setActivePage('alertas'); setNotifCount(0); }} style={{ position: 'relative', background: 'none', border: 'none', cursor: 'pointer', padding: 6 }}>
+              <Bell size={18} color={COLORS.gray700} />
+              {notifCount > 0 && <span style={{ position: 'absolute', top: 0, right: 0, width: 14, height: 14, background: COLORS.red, borderRadius: '50%', fontSize: 9, fontWeight: 700, color: COLORS.white, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{notifCount}</span>}
+            </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div style={{ width: 30, height: 30, borderRadius: '50%', background: COLORS.green, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 700, color: COLORS.white }}>S</div>
+              <span style={{ fontSize: 13, fontWeight: 600, color: COLORS.gray900 }}>Saulo Silva</span>
+            </div>
+          </div>
+        </header>
+        <main style={{ flex: 1, overflowY: 'auto', padding: '24px' }}>
+          {renderContent()}
+        </main>
+      </div>
+    </div>
+  );
+}
+
+export default IDeal;
